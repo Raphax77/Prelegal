@@ -1,0 +1,15 @@
+{
+  "model": "Codex API/gpt-6-luna",
+  "apiKeyHelper": "cmd.exe /d /c type \"%LOCALAPPDATA%\\Prelegal\\adapter.key\"",
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:41463",
+    "ANTHROPIC_MODEL": "Codex API/gpt-6-luna",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "Codex API/gpt-6-luna",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "Codex API/gpt-6-luna",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "Codex API/gpt-6-luna",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "Codex API/gpt-6-luna"
+  },
+  "enabledPlugins": {
+    "feature-dev@anthropic-plugin-directory": true
+  }
+}

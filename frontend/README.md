@@ -1,20 +1,7 @@
 # Prelegal frontend
 
-A client-side Mutual NDA prototype built with Next.js. The form updates a live illustrative document preview; users can print the preview and choose **Save as PDF** in their browser.
+The Next.js app exports static pages that FastAPI serves with the account and saved-draft API.
 
-## Run locally
+For the complete app, use the Docker start/stop scripts in the repository root. For frontend development, run the backend with `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` from `backend/`, then run `npm install` and `npm run dev` from `frontend/`. Do not enable backend reload while preserving drafts: every backend process start clears the temporary database.
 
-Use Node.js 20.9 or newer and npm:
-
-```bash
-npm install
-npm run dev
-```
-
-Open the local address shown by Next.js. Run `npm run typecheck` and `npm run build` to validate the app.
-
-## Privacy and document scope
-
-The entered values are held in page memory. This app does not send them to an API or write them to browser storage. Browser back/forward cache may restore a page from memory, so navigating away does not guarantee the draft is erased; close the tab when finished. The PDF is created through the browser's print dialog and is saved only if the user chooses a local destination.
-
-The NDA wording is an illustrative sample, not legal advice or a determination of legal sufficiency. Have qualified legal counsel review and adapt it for the parties and jurisdiction before signing or use.
+Run `npm run typecheck` and `npm run build` before submitting changes. Accounts and saved drafts are reset whenever the backend starts. Draft documents are not legal advice and should be reviewed by qualified counsel before signing or use.

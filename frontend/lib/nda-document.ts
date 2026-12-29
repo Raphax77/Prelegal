@@ -50,7 +50,7 @@ export const NDA_FIELD_KEYS: readonly NdaFieldKey[] = [
 ];
 
 const DISCLAIMER =
-  "Illustrative sample only. This document is not legal advice and may not suit your circumstances or jurisdiction. Have qualified legal counsel review and adapt it before signing or use.";
+  "This illustrative NDA draft is not legal advice and may not suit your circumstances or jurisdiction. Have qualified legal counsel review and adapt it before signing or use.";
 
 const MONTHS = [
   "January",

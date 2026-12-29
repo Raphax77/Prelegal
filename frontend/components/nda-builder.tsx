@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { NdaForm } from "@/components/nda-form";
 import { NdaPreview } from "@/components/nda-preview";
+import { ApiError, documentsApi } from "@/lib/api";
 import {
   buildNdaDocument,
   EMPTY_NDA_VALUES,
@@ -15,65 +16,126 @@ import {
 export function NdaBuilder() {
   const [values, setValues] = useState<NdaFormValues>({ ...EMPTY_NDA_VALUES });
   const [showErrors, setShowErrors] = useState(false);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
+  const [isLoadingDocument, setIsLoadingDocument] = useState(false);
+  const [routeReady, setRouteReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const validation = validateNdaValues(values);
   const ndaDocument = buildNdaDocument(values);
   const completedFieldCount = getCompletedFieldCount(values);
 
-  function updateField(field: NdaFieldKey, value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setShowErrors(true);
-
-    if (!validation.isValid) {
-      window.requestAnimationFrame(() => {
-        window.document
-          .querySelector<HTMLElement>('[aria-invalid="true"]')
-          ?.focus();
-      });
+  useEffect(() => {
+    const documentId = new URLSearchParams(window.location.search).get("document");
+    if (!documentId) {
+      setRouteReady(true);
       return;
     }
 
+    let active = true;
+    setIsLoadingDocument(true);
+    setLoadError(null);
+    documentsApi
+      .get(documentId)
+      .then((document) => {
+        if (!active) return;
+        setValues(document.values);
+        setSelectedDocumentId(document.id);
+        setSaveMessage("Saved draft loaded.");
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setLoadError(
+          error instanceof ApiError ? error.message : "Could not load this saved draft.",
+        );
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingDocument(false);
+          setRouteReady(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function updateField(field: NdaFieldKey, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setSaveMessage(null);
+    setSaveError(null);
+  }
+
+  function focusFirstInvalidField() {
+    window.requestAnimationFrame(() => {
+      window.document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    });
+  }
+
+  function handlePrint(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setShowErrors(true);
+    if (!validation.isValid) {
+      focusFirstInvalidField();
+      return;
+    }
     window.print();
   }
 
-  return (
-    <div className="page-shell">
-      <header className="topbar no-print">
-        <a className="brand-lockup" href="#top" aria-label="Prelegal home">
-          <span className="brand-mark" aria-hidden="true">
-            P
-          </span>
-          <span className="brand-name">Prelegal</span>
-        </a>
-        <p className="privacy-indicator">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path d="M10 2.5 16 5v4.4c0 3.6-2.4 6.6-6 8.1-3.6-1.5-6-4.5-6-8.1V5z" />
-            <path d="m7.5 9.8 1.7 1.7 3.5-3.7" />
-          </svg>
-          Your entries stay in this tab
-        </p>
-      </header>
+  async function handleSave() {
+    setShowErrors(true);
+    if (!validation.isValid) {
+      focusFirstInvalidField();
+      return;
+    }
 
+    setIsSaving(true);
+    setSaveMessage(null);
+    setSaveError(null);
+    try {
+      const savedDocument = selectedDocumentId
+        ? await documentsApi.update(selectedDocumentId, values)
+        : await documentsApi.create(values);
+      setSelectedDocumentId(savedDocument.id);
+      setSaveMessage("Draft saved to My drafts.");
+    } catch (error) {
+      setSaveError(
+        error instanceof ApiError ? error.message : "Could not save this draft. Try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (!routeReady || isLoadingDocument) {
+    return (
+      <main className="auth-loading" aria-live="polite" aria-busy="true">
+        {isLoadingDocument ? "Loading saved draft…" : "Preparing your workspace…"}
+      </main>
+    );
+  }
+
+  return (
+    <>
       <main id="top">
         <section className="hero no-print" aria-labelledby="page-title">
           <div className="hero-copy">
-            <p className="hero-kicker">Mutual NDA builder</p>
+            <p className="hero-kicker">Mutual NDA workspace</p>
             <h1 id="page-title">Put both sides on the same page.</h1>
             <p className="hero-description">
-              Enter the basics, review an illustrative draft, then save a PDF. This
-              app keeps entries in page memory; it does not send them to a server or
-              save them in browser storage.
+              Add the key terms, review the draft beside your details, and save it to your workspace.
             </p>
           </div>
           <p className="sample-stamp">
             <span className="sample-stamp-dot" aria-hidden="true" />
-            Sample document — not legal advice
+            Draft for legal review
           </p>
         </section>
 
+        {loadError && <p className="inline-error no-print" role="alert">{loadError}</p>}
         <div className="workspace">
           <NdaForm
             values={values}
@@ -81,7 +143,12 @@ export function NdaBuilder() {
             showErrors={showErrors}
             completedFieldCount={completedFieldCount}
             onChange={updateField}
-            onSubmit={handleSubmit}
+            onSubmit={handlePrint}
+            onSave={() => void handleSave()}
+            isSaving={isSaving}
+            saveMessage={saveMessage}
+            saveError={saveError}
+            hasSavedDocument={Boolean(selectedDocumentId)}
           />
 
           <section className="preview-panel" aria-labelledby="preview-heading">
@@ -101,11 +168,10 @@ export function NdaBuilder() {
 
       <footer className="page-footer no-print">
         <p>
-          Prelegal provides an illustrative starting point only. Ask qualified
-          legal counsel to review and adapt any agreement before use.
+          This is a draft, not legal advice. Have qualified legal counsel review and adapt it before signing or use.
         </p>
-        <span>Nothing entered here is uploaded or saved by this app.</span>
+        <span>Saved drafts are cleared when the server restarts.</span>
       </footer>
-    </div>
+    </>
   );
 }

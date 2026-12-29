@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { AuthProvider } from "@/components/auth-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mutual NDA builder | Prelegal",
+  title: "Prelegal | NDA workspace",
   description:
-    "Draft and review an illustrative mutual NDA in your browser, then save it as a PDF.",
+    "Draft, review, and save a mutual NDA draft in your Prelegal workspace.",
 };
 
 export default function RootLayout({
@@ -14,7 +15,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

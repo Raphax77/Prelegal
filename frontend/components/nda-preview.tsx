@@ -45,8 +45,10 @@ export function NdaPreview({ document }: NdaPreviewProps) {
         </div>
       </section>
 
-      <footer className="document-disclaimer">
-        <p>{document.disclaimer}</p>
+      <footer className="document-disclaimer" aria-label="Draft and legal review notice">
+        <p>
+          <strong>Draft only — subject to legal review.</strong> {document.disclaimer}
+        </p>
       </footer>
     </article>
   );

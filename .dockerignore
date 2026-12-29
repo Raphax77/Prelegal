@@ -1,0 +1,13 @@
+.git
+.claude
+.env
+.env.*
+CLAUDE.md
+backend/.venv
+backend/data
+backend/.pytest_cache
+backend/**/__pycache__
+frontend/node_modules
+frontend/.next
+frontend/out
+**/*.py[cod]

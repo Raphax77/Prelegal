@@ -1,5 +1,10 @@
+import { AuthGate } from "@/components/auth-gate";
 import { NdaBuilder } from "@/components/nda-builder";
 
 export default function HomePage() {
-  return <NdaBuilder />;
+  return (
+    <AuthGate>
+      <NdaBuilder />
+    </AuthGate>
+  );
 }

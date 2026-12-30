@@ -17,6 +17,22 @@ if [ -n "$existing" ]; then
   exit 0
 fi
 
+if [[ -z "${OPENROUTER_API_KEY:-}" && -f "$project_root/.env" ]]; then
+  OPENROUTER_API_KEY="$(awk -F= '$1 == "OPENROUTER_API_KEY" { print substr($0, index($0, "=") + 1); exit }' "$project_root/.env")"
+  OPENROUTER_API_KEY="${OPENROUTER_API_KEY%\"}"
+  OPENROUTER_API_KEY="${OPENROUTER_API_KEY#\"}"
+  OPENROUTER_API_KEY="${OPENROUTER_API_KEY%\'}"
+  OPENROUTER_API_KEY="${OPENROUTER_API_KEY#\'}"
+  export OPENROUTER_API_KEY
+fi
+
+docker_env_args=()
+if [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
+  docker_env_args=(--env OPENROUTER_API_KEY)
+else
+  printf 'AI chat is unavailable until OPENROUTER_API_KEY is configured.\n'
+fi
+
 docker build --tag prelegal-local "$project_root"
-docker run --detach --name "$container_name" --publish 127.0.0.1:8000:8000 prelegal-local
+docker run --detach --name "$container_name" --publish 127.0.0.1:8000:8000 "${docker_env_args[@]}" prelegal-local
 printf 'Prelegal is available at http://localhost:8000\n'

@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .auth import DEV_ORIGINS, router as auth_router
 from .db import initialize_database
 from .documents import router as documents_router
+from .nda_chat import router as nda_chat_router
 
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +39,7 @@ def create_app(
     )
     app.include_router(auth_router)
     app.include_router(documents_router)
+    app.include_router(nda_chat_router)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

@@ -1,8 +1,4 @@
-import type { FormEvent } from "react";
-import type {
-  NdaFieldKey,
-  NdaFormValues,
-} from "@/lib/nda-document";
+import type { NdaFieldKey, NdaFormValues } from "@/lib/nda-document";
 
 interface NdaFormProps {
   values: NdaFormValues;
@@ -10,12 +6,6 @@ interface NdaFormProps {
   showErrors: boolean;
   completedFieldCount: number;
   onChange: (field: NdaFieldKey, value: string) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  onSave: () => void;
-  isSaving: boolean;
-  saveMessage: string | null;
-  saveError: string | null;
-  hasSavedDocument: boolean;
 }
 
 interface TextFieldProps {
@@ -71,29 +61,23 @@ export function NdaForm({
   showErrors,
   completedFieldCount,
   onChange,
-  onSubmit,
-  onSave,
-  isSaving,
-  saveMessage,
-  saveError,
-  hasSavedDocument,
 }: NdaFormProps) {
   const visibleErrors = showErrors ? errors : {};
   const hasErrors = showErrors && Object.keys(errors).length > 0;
 
   return (
-    <form className="form-panel" noValidate onSubmit={onSubmit}>
+    <section className="form-panel" aria-labelledby="form-heading">
       <div className="form-heading-row">
         <div>
-          <p className="section-kicker">Your details</p>
-          <h2 id="form-heading">Set the terms</h2>
+          <p className="section-kicker">Field review</p>
+          <h2 id="form-heading">Edit NDA details</h2>
         </div>
         <span className="field-count" aria-live="polite">
           {completedFieldCount} of 7 complete
         </span>
       </div>
       <p className="form-intro">
-        These details shape the draft on the right. Save it to return to it later while this server is running.
+        Check the extracted terms and correct anything that needs changing.
       </p>
 
       {hasErrors && (
@@ -179,27 +163,6 @@ export function NdaForm({
           onChange={onChange}
         />
       </div>
-
-      {saveError && <p className="inline-error" role="alert">{saveError}</p>}
-      {saveMessage && <p className="save-confirmation" role="status">{saveMessage}</p>}
-      <div className="document-actions no-print">
-        <button className="save-button" type="button" disabled={isSaving} onClick={onSave}>
-          {isSaving ? "Saving…" : hasSavedDocument ? "Save changes" : "Save draft"}
-        </button>
-        <button className="print-button" type="submit">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path d="M5.5 6V2.75h9V6M5.5 14H3.25V7.5h13.5V14H14.5M5.5 11.25h9v6h-9z" />
-            <path d="M13.5 9.75h1" />
-          </svg>
-          <span>Print / save as PDF</span>
-        </button>
-      </div>
-      <p className="print-hint no-print">
-        Your browser’s print dialog will open. Choose “Save as PDF” to keep a local copy.
-      </p>
-      <p className="save-hint no-print">
-        Only your signed-in account can open its saved drafts. All drafts are cleared on server restart.
-      </p>
-    </form>
+    </section>
   );
 }

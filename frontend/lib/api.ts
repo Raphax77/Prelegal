@@ -18,6 +18,16 @@ export interface SavedDocument extends SavedDocumentSummary {
   values: NdaFormValues;
 }
 
+export interface NdaChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface NdaChatResponse {
+  reply: string;
+  values: NdaFormValues;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -94,4 +104,17 @@ export const documentsApi = {
     }),
   remove: (id: string) =>
     request<void>(`/api/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
+
+export const ndaChatApi = {
+  turn: (
+    message: string,
+    history: NdaChatMessage[],
+    values: NdaFormValues,
+    aiDisclosureAccepted: boolean,
+  ) =>
+    request<NdaChatResponse>("/api/nda-chat/turn", {
+      method: "POST",
+      body: JSON.stringify({ message, history, values, aiDisclosureAccepted }),
+    }),
 };

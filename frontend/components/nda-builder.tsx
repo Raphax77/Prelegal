@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { NdaChat } from "@/components/nda-chat";
 import { NdaForm } from "@/components/nda-form";
 import { NdaPreview } from "@/components/nda-preview";
 import { ApiError, documentsApi } from "@/lib/api";
@@ -8,6 +9,7 @@ import {
   buildNdaDocument,
   EMPTY_NDA_VALUES,
   getCompletedFieldCount,
+  NDA_FIELD_KEYS,
   validateNdaValues,
   type NdaFieldKey,
   type NdaFormValues,
@@ -23,6 +25,7 @@ export function NdaBuilder() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const fieldEditor = useRef<HTMLDetailsElement>(null);
   const validation = validateNdaValues(values);
   const ndaDocument = buildNdaDocument(values);
   const completedFieldCount = getCompletedFieldCount(values);
@@ -69,14 +72,31 @@ export function NdaBuilder() {
     setSaveError(null);
   }
 
+  function updateChatValues(
+    nextValues: NdaFormValues,
+    valuesAtRequest: NdaFormValues,
+  ) {
+    setValues((current) => {
+      const merged = { ...current };
+      for (const field of NDA_FIELD_KEYS) {
+        if (current[field] === valuesAtRequest[field]) {
+          merged[field] = nextValues[field];
+        }
+      }
+      return merged;
+    });
+    setSaveMessage(null);
+    setSaveError(null);
+  }
+
   function focusFirstInvalidField() {
+    fieldEditor.current?.setAttribute("open", "");
     window.requestAnimationFrame(() => {
       window.document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     });
   }
 
-  function handlePrint(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handlePrint() {
     setShowErrors(true);
     if (!validation.isValid) {
       focusFirstInvalidField();
@@ -126,7 +146,8 @@ export function NdaBuilder() {
             <p className="hero-kicker">Mutual NDA workspace</p>
             <h1 id="page-title">Put both sides on the same page.</h1>
             <p className="hero-description">
-              Add the key terms, review the draft beside your details, and save it to your workspace.
+              Describe the relationship in your own words. The assistant will gather
+              missing terms and update a draft for you to review.
             </p>
           </div>
           <p className="sample-stamp">
@@ -137,19 +158,53 @@ export function NdaBuilder() {
 
         {loadError && <p className="inline-error no-print" role="alert">{loadError}</p>}
         <div className="workspace">
-          <NdaForm
-            values={values}
-            errors={validation.errors}
-            showErrors={showErrors}
-            completedFieldCount={completedFieldCount}
-            onChange={updateField}
-            onSubmit={handlePrint}
-            onSave={() => void handleSave()}
-            isSaving={isSaving}
-            saveMessage={saveMessage}
-            saveError={saveError}
-            hasSavedDocument={Boolean(selectedDocumentId)}
-          />
+          <div className="workspace-controls">
+            <NdaChat
+              values={values}
+              completedFieldCount={completedFieldCount}
+              onValuesChange={updateChatValues}
+            />
+
+            <div className="document-actions no-print">
+              <button
+                className="save-button"
+                type="button"
+                disabled={isSaving}
+                onClick={() => void handleSave()}
+              >
+                {isSaving ? "Saving…" : selectedDocumentId ? "Save changes" : "Save draft"}
+              </button>
+              <button className="print-button" type="button" onClick={handlePrint}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M5.5 6V2.75h9V6M5.5 14H3.25V7.5h13.5V14H14.5M5.5 11.25h9v6h-9z" />
+                  <path d="M13.5 9.75h1" />
+                </svg>
+                <span>Print / save as PDF</span>
+              </button>
+            </div>
+            {saveError && <p className="inline-error no-print" role="alert">{saveError}</p>}
+            {saveMessage && <p className="save-confirmation no-print" role="status">{saveMessage}</p>}
+            <p className="print-hint no-print">
+              Printing includes the NDA draft only. Choose “Save as PDF” in your browser.
+            </p>
+            <p className="save-hint no-print">
+              Only your signed-in account can open saved drafts. Drafts are cleared when the server restarts.
+            </p>
+
+            <details className="field-editor no-print" ref={fieldEditor}>
+              <summary>
+                <span>Review and edit fields</span>
+                <span className="field-count">{completedFieldCount} of 7 complete</span>
+              </summary>
+              <NdaForm
+                values={values}
+                errors={validation.errors}
+                showErrors={showErrors}
+                completedFieldCount={completedFieldCount}
+                onChange={updateField}
+              />
+            </details>
+          </div>
 
           <section className="preview-panel" aria-labelledby="preview-heading">
             <div className="preview-heading no-print">
